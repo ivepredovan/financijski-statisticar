@@ -175,9 +175,12 @@ function api(name, arg) {
     } else if (conn()) {
       var c = conn();
       fetch(c.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: name, arg: arg, key: c.key, user: c.user }) })
-        .then(function (r) { return r.json(); })
-        .then(function (j) { if (j.ok) resolve(j.data); else reject(new Error(j.error)); })
-        .catch(function () { reject(new Error('nema interneta ili veze s bazom')); });
+        .then(function (r) { return r.text(); }, function () { throw new Error('nema interneta'); })
+        .then(function (t) {
+          var j; try { j = JSON.parse(t); } catch (x) { throw new Error('Google je vratio stranicu umjesto podataka: provjeri Deploy → Who has access: Anyone i da je napravljena nova verzija'); }
+          if (j.ok) resolve(j.data); else reject(new Error(j.error));
+        })
+        .catch(function (x) { reject(x); });
     } else reject(new Error('NOCONN'));
   });
 }
@@ -683,7 +686,8 @@ document.addEventListener('click', function (ev) {
       } catch (er) { setupScreen('kod nije ispravan'); }
       break;
     case 'reload': load(); break;
-    case 'new-tx': formTx(); break;
+    case 'new-tx': if (!S.data) { toast('prvo se spoji s bazom'); break; } formTx(); break;
+    case 'reconnect': localStorage.removeItem('fs_conn'); setupScreen(); break;
     case 'toggle-rem': S.showAllRem = !S.showAllRem; render(); break;
     case 'toggle-tpl': S.showTpl = !S.showTpl; render(); break;
     case 'goto-plan': S.planMonth = b.dataset.m; S.tab = 'plan'; render(true); window.scrollTo(0, 0); break;
@@ -805,7 +809,8 @@ function load() {
     .catch(function (e) {
       if (e && e.message === 'NOCONN') return setupScreen();
       if (conn() && /ključ/i.test(e && e.message || '')) return setupScreen(e.message);
-      hideSplash(); document.getElementById('view').innerHTML = '<div class="loading">nema veze s bazom</div><div class="empty">' + esc(e && e.message || e) + '</div>'; });
+      hideSplash(); document.getElementById('view').innerHTML = '<div class="loading">nema veze s bazom</div><div class="empty">' + esc(e && e.message || e) + '</div>' +
+        '<div class="btns" style="margin-top:14px"><button class="rect" data-act="reload">pokušaj ponovno</button><button class="rect" data-act="reconnect">spoji ponovno</button></div>'; });
 }
 window.addEventListener('load', load);
 window.addEventListener('hashchange', function () { if (/^#spoji=/.test(location.hash)) load(); });
