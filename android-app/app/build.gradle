@@ -1,0 +1,20 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'hr.statisticar'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'hr.statisticar.app'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
