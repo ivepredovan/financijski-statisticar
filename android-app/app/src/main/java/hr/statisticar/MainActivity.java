@@ -25,6 +25,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setUserAgentString(s.getUserAgentString() + " StatisticarApp");
         web.setWebChromeClient(new WebChromeClient()); // potrebno za potvrde brisanja (confirm)
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -36,8 +37,26 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        if (state != null) web.restoreState(state);
+        String link = connectUrl(getIntent());
+        if (link != null) web.loadUrl(link);
+        else if (state != null) web.restoreState(state);
         else web.loadUrl(URL);
+    }
+
+    /** statisticar://spoji?k=KOD&i=IME (poveznica za spajanje) -> adresa aplikacije s #spoji=... */
+    private static String connectUrl(Intent intent) {
+        Uri d = intent == null ? null : intent.getData();
+        if (d == null || !"statisticar".equals(d.getScheme())) return null;
+        String k = d.getQueryParameter("k"), i = d.getQueryParameter("i");
+        if (k == null || i == null) return null;
+        return URL + "#spoji=" + Uri.encode(k) + "&ime=" + Uri.encode(i);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String link = connectUrl(intent);
+        if (link != null) web.loadUrl(link);
     }
 
     @Override

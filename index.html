@@ -672,6 +672,7 @@ document.addEventListener('click', function (ev) {
   var a = b.dataset.act, id = b.dataset.id;
   switch (a) {
     case 'close': closePage(); break;
+    case 'stay-web': load(); break;
     case 'connect':
       try {
         var parts = atob(val('c_kod').trim()).split('|');
@@ -777,7 +778,29 @@ function setupScreen(err) {
     (err ? '<div class="empty" style="color:var(--neg);margin-top:10px">' + esc(err) + '</div>' : '') +
     '<div class="btns" style="margin-top:16px"><button class="rect" data-act="connect">spoji</button></div>';
 }
+/* Spajanje jednim dodirom: poveznica iz e-maila nosi #spoji=KOD&ime=IME */
+function linkConnect() {
+  var m = location.hash.match(/^#spoji=([^&]+)&ime=([^&]+)/);
+  if (!m) return false;
+  try {
+    var parts = atob(decodeURIComponent(m[1])).split('|');
+    if (parts.length !== 2 || parts[0].indexOf('https://script.google.com/') !== 0) throw 0;
+    localStorage.setItem('fs_conn', JSON.stringify({ url: parts[0], key: parts[1], user: decodeURIComponent(m[2]) }));
+  } catch (e) { return false; }
+  history.replaceState(null, '', location.pathname + location.search);
+  // otvoreno u Chromeu na Androidu, a ne u APK-u: ponudi da se spoji i aplikacija
+  if (/Android/.test(navigator.userAgent) && !/StatisticarApp/.test(navigator.userAgent)) S.apkLink = 'intent://spoji?k=' + m[1] + '&i=' + m[2] + '#Intent;scheme=statisticar;package=hr.statisticar.app;end';
+  return true;
+}
 function load() {
+  if (linkConnect()) toast('spojeno');
+  if (S.apkLink) {
+    hideSplash();
+    document.getElementById('view').innerHTML = '<h2>spojeno</h2><div class="tiles"><a class="tile w c-a" href="' + esc(S.apkLink) + '" style="text-decoration:none">' +
+      '<div class="n">otvori aplikaciju</div><div class="l">ako imaš instaliran APK</div></a></div>' +
+      '<div class="btns"><button class="rect" data-act="stay-web">nastavi ovdje</button></div>';
+    S.apkLink = null; return;
+  }
   api('getData').then(function (d) { S.data = d; render(); hideSplash(); })
     .catch(function (e) {
       if (e && e.message === 'NOCONN') return setupScreen();
@@ -785,6 +808,7 @@ function load() {
       hideSplash(); document.getElementById('view').innerHTML = '<div class="loading">nema veze s bazom</div><div class="empty">' + esc(e && e.message || e) + '</div>'; });
 }
 window.addEventListener('load', load);
+window.addEventListener('hashchange', function () { if (/^#spoji=/.test(location.hash)) load(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/script\.google|googleusercontent/.test(location.host)) {
   navigator.serviceWorker.register('sw.js').catch(function () {});
 }
